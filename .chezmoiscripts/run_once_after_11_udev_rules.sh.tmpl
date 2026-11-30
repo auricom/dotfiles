@@ -16,6 +16,11 @@ main() {
         "/etc/udev/rules.d/20-hw1.rules" \
         "https://raw.githubusercontent.com/LedgerHQ/udev-rules/master/20-hw1.rules"
 
+    install_inline_udev_rule \
+        "Audeze Maxwell dongle (no USB autosuspend)" \
+        "/etc/udev/rules.d/99-audeze-no-autosuspend.rules" \
+        'ACTION=="add|change", SUBSYSTEM=="usb", ATTR{idVendor}=="3329", ATTR{idProduct}=="4b18", TEST=="power/control", ATTR{power/control}="on"'
+
     # Reload udev rules
     reload_udev_rules
 
@@ -38,6 +43,24 @@ install_udev_rule() {
     fi
 
     log_info "$name udev rules installed successfully"
+}
+
+install_inline_udev_rule() {
+    local name="$1"
+    local rules_file="$2"
+    local rule="$3"
+
+    if [[ -f "$rules_file" ]]; then
+        log_info "$name udev rule already installed"
+        return
+    fi
+
+    if ! printf '%s\n' "$rule" | sudo tee "$rules_file" >/dev/null; then
+        log_error "Failed to install $name udev rule"
+        return 1
+    fi
+
+    log_info "$name udev rule installed successfully"
 }
 
 reload_udev_rules() {
