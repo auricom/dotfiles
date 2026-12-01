@@ -1,0 +1,2 @@
+# chezmoi modify templates are Go templates, not JSON.
+**/modify_*.json

@@ -18,21 +18,21 @@ main() {
     )
 
     # Preserve application formatting byte for byte when managed values match.
-    printf '%s' '{"unmanaged":42, "registryThemeVariants":{"catppuccin":{"light":{"accent":"blue"},"dark":{"accent":"blue"}}}}' >"$fixture/input"
+    printf '%s' '{"unmanaged":42, "greeterAutoLogin":false, "registryThemeVariants":{"catppuccin":{"light":{"accent":"blue"},"dark":{"accent":"blue"}}}}' >"$fixture/input"
     "${render[@]}" <"$fixture/input" >"$fixture/output"
     cmp "$fixture/input" "$fixture/output"
     printf '\n\n' >>"$fixture/input"
     "${render[@]}" <"$fixture/input" >"$fixture/output"
     cmp "$fixture/input" "$fixture/output"
 
-    printf '%s\n' '{"unmanaged":{"keep":true},"registryThemeVariants":{"catppuccin":{"dark":{"accent":"red","flavor":"mocha"}}}}' >"$fixture/input"
+    printf '%s\n' '{"unmanaged":{"keep":true},"greeterAutoLogin":true,"registryThemeVariants":{"catppuccin":{"dark":{"accent":"red","flavor":"mocha"}}}}' >"$fixture/input"
     "${render[@]}" <"$fixture/input" >"$fixture/output"
-    jq -e '.unmanaged.keep and .registryThemeVariants.catppuccin.dark.flavor == "mocha" and .registryThemeVariants.catppuccin.dark.accent == "blue" and .registryThemeVariants.catppuccin.light.accent == "blue"' "$fixture/output" >/dev/null
+    jq -e '.unmanaged.keep and .greeterAutoLogin == false and .registryThemeVariants.catppuccin.dark.flavor == "mocha" and .registryThemeVariants.catppuccin.dark.accent == "blue" and .registryThemeVariants.catppuccin.light.accent == "blue"' "$fixture/output" >/dev/null
     "${render[@]}" <"$fixture/output" >"$fixture/again"
     cmp "$fixture/output" "$fixture/again"
 
     "${render[@]}" </dev/null >"$fixture/output"
-    jq -e '.registryThemeVariants.catppuccin | .dark.accent == "blue" and .light.accent == "blue"' "$fixture/output" >/dev/null
+    jq -e '.greeterAutoLogin == false and (.registryThemeVariants.catppuccin | .dark.accent == "blue" and .light.accent == "blue")' "$fixture/output" >/dev/null
     printf 'DMS settings checks passed\n'
 }
 
