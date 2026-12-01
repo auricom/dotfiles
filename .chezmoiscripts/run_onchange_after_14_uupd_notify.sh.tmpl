@@ -1,0 +1,32 @@
+{{- if .isWorkstation }}
+{{- includeTemplate "script-header" . }}
+# Route uupd.service failures to the user notify-failure@ desktop alert.
+
+main() {
+    log_section "Configuring uupd failure notifications"
+
+    if ! systemctl cat uupd.service >/dev/null 2>&1; then
+        log_info "uupd.service not installed, skipping"
+        return
+    fi
+
+    sudo mkdir -p /etc/systemd/system/uupd.service.d
+    sudo tee /etc/systemd/system/uupd.service.d/50-notify-failure.conf >/dev/null <<'EOF'
+[Unit]
+OnFailure=uupd-notify-failure.service
+EOF
+    sudo tee /etc/systemd/system/uupd-notify-failure.service >/dev/null <<'EOF'
+[Unit]
+Description=Desktop notification for uupd failure
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/systemctl --user --machine={{ .chezmoi.username }}@ start notify-failure@uupd.service
+EOF
+    sudo systemctl daemon-reload
+
+    log_info "uupd failure notifications configured"
+}
+
+{{ includeTemplate "script-footer" . -}}
+{{- end -}}

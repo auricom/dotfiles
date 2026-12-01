@@ -103,6 +103,7 @@ EOF
     [[ $(<"$NOTIFY_LOG") == *'No journal details available.'* ]]
     run_case 0 JOURNAL_BODY='' bash "$notifier" update-flatpak.service
     [[ $(<"$NOTIFY_LOG") == *'No journal details available.'* ]]
+    [[ $(<"$JOURNAL_LOG") == *'--system'* ]]
     run_case 0 NOTIFY_STATUS=1 bash "$notifier" update-flatpak.service
     [[ $(<"$fixture/stderr") == *'Could not send desktop notification'* ]]
     [[ ! -s $PUSHOVER_LOG ]]
