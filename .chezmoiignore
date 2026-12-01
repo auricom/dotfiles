@@ -46,6 +46,7 @@ mise.toml
 .config/zellij/
 .local/bin/import-dji-osmo
 .local/share/applications/dev.duxlabs.files.desktop
+.local/share/applications/scrcpy*.desktop
 .local/share/icons/hicolor/scalable/apps/dev.duxlabs.files.svg
 .kube/config
 .talos

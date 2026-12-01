@@ -12,3 +12,4 @@ sysexts:
     - zen-browser
     - recur
     - resilio-sync
+    - scrcpy

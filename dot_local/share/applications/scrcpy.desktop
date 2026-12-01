@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=scrcpy
+GenericName=Android Remote Control
+Comment=Display and control your Android device
+Exec=sh -c "scrcpy || notify-send -a scrcpy -i scrcpy 'scrcpy' 'Could not connect: plug in the device, enable USB debugging and accept the prompt.'"
+Icon=scrcpy
+Terminal=false
+Type=Application
+Categories=Utility;RemoteAccess;
+StartupNotify=false
