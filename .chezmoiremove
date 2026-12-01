@@ -4,3 +4,9 @@
 .config/systemd/user/bt-audio-auto.service
 .config/systemd/user/bt-audio-auto.timer
 .config/systemd/user/graphical-session.target.wants/bt-audio-auto.timer
+.config/systemd/user/update-brew.service
+.config/systemd/user/update-brew.timer
+.config/systemd/user/timers.target.wants/update-brew.timer
+.config/systemd/user/update-flatpak.service
+.config/systemd/user/update-flatpak.timer
+.config/systemd/user/timers.target.wants/update-flatpak.timer
