@@ -7,6 +7,8 @@
 {{- $before := toJson $data -}}
 {{- $data = setValueAtPath "registryThemeVariants.catppuccin.dark.accent" .catppuccin.accent $data -}}
 {{- $data = setValueAtPath "registryThemeVariants.catppuccin.light.accent" .catppuccin.accent $data -}}
+{{- /* Auto-login skips the password, so PAM cannot unlock the login keyring. */ -}}
+{{- $data = setValueAtPath "greeterAutoLogin" false $data -}}
 {{- if eq $before (toJson $data) -}}
 {{- .chezmoi.stdin -}}
 {{- else -}}

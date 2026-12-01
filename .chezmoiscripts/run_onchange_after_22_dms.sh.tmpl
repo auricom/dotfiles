@@ -5,6 +5,7 @@
 
 # Hash dependencies: {{ include ".chezmoiexternals/catppuccin.toml.tmpl" | sha256sum }}
 # Hash dependencies: {{ include ".chezmoidata/dux.yaml" | sha256sum }}
+# Hash dependencies: {{ include "dot_config/dms/modify_settings.json" | sha256sum }}
 
 main() {
     log_section "Configuring Dux Shell"
