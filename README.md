@@ -185,6 +185,22 @@ packaged one. To remove the sysext, drop `resilio-sync` from
 `.chezmoidata/sysexts.yaml`, run `sudo rm -f /etc/extensions/resilio-sync.raw` and
 reboot.
 
+### scrcpy system extension
+
+`scrcpy` comes from [auricom/sysexts](https://github.com/auricom/sysexts), a
+self-contained build of scrcpy and `android-tools` (`adb`, `fastboot`) under
+`/usr/lib/scrcpy`. Its `scrcpy.conf` and images are published in that repository's
+`scrcpy` release and staged by the same updater as the other sysexts. Images are
+built per Fedora release, so the 1Password note about major Fedora rebases applies.
+
+`~/.local/share/applications/scrcpy.desktop` replaces the packaged launcher and runs
+plain `scrcpy`, which forwards device audio to the computer.
+`scrcpy-no-audio.desktop` ("scrcpy (no audio)") runs `scrcpy --no-audio` so device
+audio (for example a Bluetooth headset) keeps playing on the device. Both send a
+desktop notification when no device is reachable. Enable USB
+debugging on the device first. To remove the sysext, drop `scrcpy` from
+`.chezmoidata/sysexts.yaml`, run `sudo rm -f /etc/extensions/scrcpy.raw` and reboot.
+
 ## Contributing
 
 Follow [AGENTS.md](AGENTS.md) for script conventions. Install check tools and hooks:

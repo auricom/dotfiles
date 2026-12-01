@@ -1,7 +1,6 @@
 cask:
   applications:
     packages:
-      - android-platform-tools # adb, required by scrcpy
       - claude-code # Claude AI coding assistant
       - codex # OpenAI Codex CLI
 
