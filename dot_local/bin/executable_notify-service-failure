@@ -15,7 +15,7 @@ source "${HOME}/.local/lib/notifications.sh"
 
 main() {
     if (($# == 1)) && [[ $1 == --help || $1 == -h ]]; then
-        printf 'Usage: %s <unit.service>\n\nNotify about a failed systemd user service.\n' "${0##*/}"
+        printf 'Usage: %s <unit.service>\n\nNotify about a failed systemd user or system service.\n' "${0##*/}"
         return 0
     fi
     if (($# != 1)) || [[ $1 == -* || $1 != *.service ]]; then
@@ -23,14 +23,18 @@ main() {
         return 2
     fi
 
-    local unit="$1" body
-    if ! body=$(journalctl --user -u "${unit}" -n 3 --no-pager -o cat |
-        tr '\n' ' ' | sed 's/  */ /g' | cut -c1-250); then
-        log_warn "Could not read journal for ${unit}"
-        body=''
-    fi
+    local unit="$1" body scope
+    # System units (e.g. uupd.service) have no entries in the user journal.
+    for scope in --user --system; do
+        if ! body=$(journalctl "${scope}" -u "${unit}" -n 3 --no-pager -o cat |
+            tr '\n' ' ' | sed 's/  */ /g' | cut -c1-250); then
+            log_warn "Could not read ${scope#--} journal for ${unit}"
+            body=''
+        fi
+        [[ -z ${body//[[:space:]]/} ]] || break
+    done
     if [[ -z ${body//[[:space:]]/} ]]; then
-        body="No journal details available. Inspect with: journalctl --user -u ${unit}"
+        body="No journal details available. Inspect with: journalctl [--user] -u ${unit}"
     fi
     notify_desktop_message critical "${unit} failed" "${body:0:250}"
 }
