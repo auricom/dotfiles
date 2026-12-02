@@ -22,6 +22,12 @@ symlinks:
   claude-md:
     source: repositories/auricom/agents/AGENTS.md
     target: .claude/CLAUDE.md
+  codex-agents-md:
+    source: repositories/auricom/agents/AGENTS.md
+    target: .codex/AGENTS.md
+  opencode-agents-md:
+    source: repositories/auricom/agents/AGENTS.md
+    target: .config/opencode/AGENTS.md
   claude-skills:
     source: repositories/auricom/agents/skills
     target: .claude/skills
