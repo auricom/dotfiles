@@ -197,6 +197,49 @@ retry_with_backoff() {
     done
 }
 
+# Poll a command every 5s for up to 15 minutes.
+# Usage: wait_for <title> <until|while> <command...>
+wait_for() {
+    local title="$1" loop="$2" timeout=900
+    shift 2
+    if ! run_spin "${title}" timeout "${timeout}" \
+        bash -c "${loop} \"\$@\" >/dev/null 2>&1; do sleep 5; done" _ "$@"; then
+        log_error "Timed out after ${timeout}s" step "${title}"
+        return 1
+    fi
+}
+
+# Wait for a rebooting SSH host to go down and come back, then require each
+# systemd service to be active and still active 30s later.
+# Non-root targets need passwordless sudo.
+# Usage: wait_for_reboot <ssh-target> [service...]
+wait_for_reboot() {
+    local target="$1" host="${1#*@}" service
+    shift
+    local -a ssh_cmd=(ssh -n -o ConnectTimeout=5 -o BatchMode=yes "${target}")
+    # shellcheck disable=SC2016
+    local as_root='$([ "$(id -u)" -eq 0 ] || echo sudo -n)'
+
+    wait_for "Waiting for ${host} to go offline..." while "${ssh_cmd[@]}" true
+    wait_for "Waiting for ${host} to come back online..." until "${ssh_cmd[@]}" true
+    for service in "$@"; do
+        wait_for "Waiting for ${service} on ${host}..." \
+            until "${ssh_cmd[@]}" "${as_root} systemctl is-active --quiet ${service}"
+    done
+
+    if (($#)); then
+        run_spin "Checking services stay up..." sleep 30
+        for service in "$@"; do
+            if ! "${ssh_cmd[@]}" "${as_root} systemctl is-active --quiet ${service}"; then
+                log_error "Service is not running after reboot" host "${host}" service "${service}"
+                "${ssh_cmd[@]}" "${as_root} journalctl -u ${service} -n 20 --no-pager" >&2 || true
+                return 1
+            fi
+        done
+    fi
+    log_info "Device is back online" host "${host}"
+}
+
 # Validate required environment variables are set and non-empty
 validate_env_vars() {
     local -a missing=()

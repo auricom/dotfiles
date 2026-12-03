@@ -11,8 +11,6 @@ trap 'report_error "$?" "$LINENO"' ERR
 readonly HOST="root@libreelec.feisar.ovh"
 readonly REPO="CroqueMr/libreelec-CB1"
 readonly FLAG="/storage/.config/libreelec-cb1-release"
-readonly WAIT_TIMEOUT=900
-readonly SSH=(ssh -n -o ConnectTimeout=5 -o BatchMode=yes "${HOST}")
 
 remote() {
     ssh -o ConnectTimeout=10 "${HOST}" "$@"
@@ -21,17 +19,6 @@ remote() {
 # shellcheck disable=SC2016
 remote_version() {
     remote '. /etc/os-release && echo "${VERSION}"'
-}
-
-# Usage: wait_for <title> <until|while> <command...>
-wait_for() {
-    local title="$1" loop="$2"
-    shift 2
-    if ! run_spin "${title}" timeout "${WAIT_TIMEOUT}" \
-        bash -c "${loop} \"\$@\" >/dev/null 2>&1; do sleep 5; done" _ "$@"; then
-        log_error "Timed out after ${WAIT_TIMEOUT}s" step "${title}"
-        return 1
-    fi
 }
 
 main() {
@@ -90,14 +77,9 @@ main() {
 
     log_info "Rebooting device" host "${HOST#*@}"
     remote reboot || true
-    wait_for "Waiting for LibreELEC to go offline..." while "${SSH[@]}" true
-    wait_for "Waiting for LibreELEC to come back online..." until "${SSH[@]}" true
-    wait_for "Waiting for Kodi to start..." until "${SSH[@]}" systemctl is-active --quiet kodi
-
-    run_spin "Checking Kodi stays up..." sleep 30
-    if ! remote 'systemctl is-active --quiet kodi && pidof kodi.bin >/dev/null'; then
+    wait_for_reboot "${HOST}" kodi
+    if ! remote 'pidof kodi.bin >/dev/null'; then
         log_error "Kodi is not running after the update"
-        remote 'journalctl -u kodi -n 20 --no-pager' >&2 || true
         return 1
     fi
 

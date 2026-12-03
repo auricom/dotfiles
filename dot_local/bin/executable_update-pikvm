@@ -8,18 +8,25 @@ trap 'report_error "$?" "$LINENO"' ERR
 
 main() {
     require_no_args "Update PiKVM." "$@"
-    local status
+    local status=0
 
     require_command ssh "PiKVM updates"
 
     log_section "Updating PiKVM"
-    if ssh -t root@pikvm 'rw && pikvm-update'; then
-        log_info "PiKVM update completed"
-    else
-        status=$?
-        log_error "PiKVM update failed"
-        return "${status}"
-    fi
+    # pikvm-update reboots by itself when needed, which drops the connection (ssh exits 255).
+    ssh -t root@pikvm 'rw && pikvm-update' || status=$?
+    case ${status} in
+        0) log_info "PiKVM update completed" ;;
+        255)
+            log_info "PiKVM is rebooting"
+            wait_for_reboot root@pikvm kvmd kvmd-nginx
+            log_info "PiKVM update completed"
+            ;;
+        *)
+            log_error "PiKVM update failed" status "${status}"
+            return "${status}"
+            ;;
+    esac
 }
 
 main "$@"
