@@ -1,0 +1,111 @@
+#!/usr/bin/env bash
+
+set -Eeuo pipefail
+
+# shellcheck source=common_utils.sh
+source "${HOME}/.local/lib/common_utils.sh"
+trap 'report_error "$?" "$LINENO"' ERR
+
+# Installs the newest CB1 release (stable or pre-release) through /storage/.update.
+# The flag file on the device records the release tag that was last staged.
+readonly HOST="root@libreelec.feisar.ovh"
+readonly REPO="CroqueMr/libreelec-CB1"
+readonly FLAG="/storage/.config/libreelec-cb1-release"
+readonly WAIT_TIMEOUT=900
+readonly SSH=(ssh -n -o ConnectTimeout=5 -o BatchMode=yes "${HOST}")
+
+remote() {
+    ssh -o ConnectTimeout=10 "${HOST}" "$@"
+}
+
+# shellcheck disable=SC2016
+remote_version() {
+    remote '. /etc/os-release && echo "${VERSION}"'
+}
+
+# Usage: wait_for <title> <until|while> <command...>
+wait_for() {
+    local title="$1" loop="$2"
+    shift 2
+    if ! run_spin "${title}" timeout "${WAIT_TIMEOUT}" \
+        bash -c "${loop} \"\$@\" >/dev/null 2>&1; do sleep 5; done" _ "$@"; then
+        log_error "Timed out after ${WAIT_TIMEOUT}s" step "${title}"
+        return 1
+    fi
+}
+
+main() {
+    require_no_args "Update LibreELEC CB1 to the latest GitHub release." "$@"
+    require_command ssh "LibreELEC updates"
+    require_command curl "LibreELEC updates"
+    require_command jq "LibreELEC updates"
+
+    log_section "Checking LibreELEC CB1 releases"
+    local release tag asset prerelease sums_url hash=""
+    release=$(curl -fsSL "https://api.github.com/repos/${REPO}/releases?per_page=1")
+    tag=$(jq -r '.[0].tag_name // empty' <<<"${release}")
+    prerelease=$(jq -r '.[0].prerelease' <<<"${release}")
+    asset=$(jq -r '[.[0].assets[] | select(.name | endswith(".tar"))][0].name // empty' <<<"${release}")
+    sums_url=$(jq -r '[.[0].assets[] | select(.name == "SHA256SUMS")][0].browser_download_url // empty' <<<"${release}")
+
+    if [[ ! ${tag} =~ ^[A-Za-z0-9._-]+$ || ! ${asset} =~ ^[A-Za-z0-9._-]+\.tar$ ]]; then
+        log_error "Latest release has no usable .tar asset" tag "${tag}" asset "${asset}"
+        return 1
+    fi
+    log_info "Latest release" tag "${tag}" prerelease "${prerelease}"
+
+    local current_flag current_version
+    current_flag=$(remote "cat ${FLAG} 2>/dev/null || true")
+    current_version=$(remote_version)
+
+    if [[ ${current_flag} == "${tag}" ]]; then
+        log_info "LibreELEC is already up to date" version "${current_version}" release "${tag}"
+        return 0
+    fi
+
+    log_section "Updating LibreELEC"
+    log_info "Current version" version "${current_version}" release "${current_flag:-unknown}"
+    log_info "Updating to" release "${tag}" asset "${asset}"
+
+    if [[ -n ${sums_url} ]]; then
+        hash=$(curl -fsSL "${sums_url}" | awk -v f="${asset}" '$2 == f || $2 == "*" f { print $1; exit }')
+    fi
+    if [[ ! ${hash} =~ ^[0-9a-f]{64}$ ]]; then
+        log_warn "No SHA256 checksum published for asset; skipping verification" asset "${asset}"
+        hash=""
+    fi
+
+    local part="/storage/${asset}.part"
+    ssh -t -o ConnectTimeout=10 "${HOST}" "set -e
+        mkdir -p /storage/.update
+        curl -fL --progress-bar -o '${part}' 'https://github.com/${REPO}/releases/download/${tag}/${asset}'
+        if [ -n '${hash}' ] && [ \"\$(sha256sum '${part}' | cut -d' ' -f1)\" != '${hash}' ]; then
+            rm -f '${part}'
+            echo 'Checksum mismatch' >&2
+            exit 1
+        fi
+        mv '${part}' '/storage/.update/${asset}'
+        echo '${tag}' > '${FLAG}'"
+    log_info "Update staged" path "/storage/.update/${asset}"
+
+    log_info "Rebooting device" host "${HOST#*@}"
+    remote reboot || true
+    wait_for "Waiting for LibreELEC to go offline..." while "${SSH[@]}" true
+    wait_for "Waiting for LibreELEC to come back online..." until "${SSH[@]}" true
+    wait_for "Waiting for Kodi to start..." until "${SSH[@]}" systemctl is-active --quiet kodi
+
+    run_spin "Checking Kodi stays up..." sleep 30
+    if ! remote 'systemctl is-active --quiet kodi && pidof kodi.bin >/dev/null'; then
+        log_error "Kodi is not running after the update"
+        remote 'journalctl -u kodi -n 20 --no-pager' >&2 || true
+        return 1
+    fi
+
+    current_version=$(remote_version)
+    if [[ ${current_version} != *"${tag}"* ]]; then
+        log_warn "Running version does not mention the release tag" version "${current_version}" release "${tag}"
+    fi
+    log_info "LibreELEC updated and Kodi is running" version "${current_version}" release "${tag}"
+}
+
+main "$@"
