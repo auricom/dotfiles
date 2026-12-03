@@ -12,12 +12,15 @@ update_host() {
 
     log_section "Updating DietPi on ${host}"
     if ssh -t "dietpi@${host}" 'bash -lic dietpi-update'; then
-        log_info "DietPi update completed" "host" "${host}"
+        log_info "DietPi update installed" "host" "${host}"
     else
         status=$?
         log_error "DietPi update failed" "host" "${host}"
         return "${status}"
     fi
+
+    reboot_and_wait "dietpi@${host}" unbound adguardhome keepalived
+    log_info "DietPi update completed" "host" "${host}"
 }
 
 main() {
