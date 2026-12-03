@@ -8,18 +8,22 @@ trap 'report_error "$?" "$LINENO"' ERR
 
 update_host() {
     local host="$1"
-    local status
+    local status=0
 
     log_section "Updating DietPi on ${host}"
-    if ssh -t "dietpi@${host}" 'bash -lic dietpi-update'; then
-        log_info "DietPi update installed" "host" "${host}"
-    else
-        status=$?
-        log_error "DietPi update failed" "host" "${host}"
-        return "${status}"
-    fi
-
-    reboot_and_wait "dietpi@${host}" unbound adguardhome keepalived
+    # dietpi-update reboots by itself when needed, which drops the connection (ssh exits 255).
+    ssh -t "dietpi@${host}" 'bash -lic dietpi-update' || status=$?
+    case ${status} in
+        0) ;;
+        255)
+            log_info "DietPi is rebooting" "host" "${host}"
+            wait_for_reboot "dietpi@${host}" unbound adguardhome keepalived
+            ;;
+        *)
+            log_error "DietPi update failed" "host" "${host}" status "${status}"
+            return "${status}"
+            ;;
+    esac
     log_info "DietPi update completed" "host" "${host}"
 }
 

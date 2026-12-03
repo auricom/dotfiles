@@ -75,7 +75,9 @@ main() {
         echo '${tag}' > '${FLAG}'"
     log_info "Update staged" path "/storage/.update/${asset}"
 
-    reboot_and_wait "${HOST}" kodi
+    log_info "Rebooting device" host "${HOST#*@}"
+    remote reboot || true
+    wait_for_reboot "${HOST}" kodi
     if ! remote 'pidof kodi.bin >/dev/null'; then
         log_error "Kodi is not running after the update"
         return 1

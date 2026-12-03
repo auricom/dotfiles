@@ -13,22 +13,20 @@ main() {
     require_command ssh "PiKVM updates"
 
     log_section "Updating PiKVM"
-    # pikvm-update exits 100 when packages were installed and a reboot is required.
-    ssh -t root@pikvm 'rw && pikvm-update --no-reboot' || status=$?
+    # pikvm-update reboots by itself when needed, which drops the connection (ssh exits 255).
+    ssh -t root@pikvm 'rw && pikvm-update' || status=$?
     case ${status} in
-        0)
-            log_info "PiKVM is already up to date"
-            return 0
+        0) log_info "PiKVM update completed" ;;
+        255)
+            log_info "PiKVM is rebooting"
+            wait_for_reboot root@pikvm kvmd kvmd-nginx
+            log_info "PiKVM update completed"
             ;;
-        100) log_info "PiKVM update installed" ;;
         *)
             log_error "PiKVM update failed" status "${status}"
             return "${status}"
             ;;
     esac
-
-    reboot_and_wait root@pikvm kvmd kvmd-nginx
-    log_info "PiKVM update completed"
 }
 
 main "$@"

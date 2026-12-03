@@ -209,24 +209,17 @@ wait_for() {
     fi
 }
 
-# Reboot an SSH host, wait for it to go down and come back, then require each
+# Wait for a rebooting SSH host to go down and come back, then require each
 # systemd service to be active and still active 30s later.
 # Non-root targets need passwordless sudo.
-# Usage: reboot_and_wait <ssh-target> [service...]
-reboot_and_wait() {
-    local target="$1" host="${1#*@}" service status=0
+# Usage: wait_for_reboot <ssh-target> [service...]
+wait_for_reboot() {
+    local target="$1" host="${1#*@}" service
     shift
     local -a ssh_cmd=(ssh -n -o ConnectTimeout=5 -o BatchMode=yes "${target}")
     # shellcheck disable=SC2016
     local as_root='$([ "$(id -u)" -eq 0 ] || echo sudo -n)'
 
-    log_info "Rebooting device" host "${host}"
-    # ssh exits 255 when reboot drops the connection.
-    "${ssh_cmd[@]}" "${as_root} reboot" || status=$?
-    if ((status != 0 && status != 255)); then
-        log_error "Reboot command failed" host "${host}" status "${status}"
-        return 1
-    fi
     wait_for "Waiting for ${host} to go offline..." while "${ssh_cmd[@]}" true
     wait_for "Waiting for ${host} to come back online..." until "${ssh_cmd[@]}" true
     for service in "$@"; do
