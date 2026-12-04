@@ -49,6 +49,7 @@ brew:
     server: false
     packages:
       - gh # GitHub CLI
+      - colima # Container runtimes on Linux VMs (built on lima)
       - distrobox # Declarative development and service containers
       - lima # Linux VMs
       - minijinja-cli # Render Jinja2 templates directly from the command line to stdout
