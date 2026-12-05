@@ -1,0 +1,16 @@
+{{- /* chezmoi:modify-template */ -}}
+{{- /* Expose Homebrew CLI plugins (docker compose) to the docker CLI. */ -}}
+{{- $raw := .chezmoi.stdin | trim -}}
+{{- $data := dict -}}
+{{- if $raw -}}
+{{-   $data = fromJson $raw -}}
+{{- end -}}
+{{- $dir := joinPath .brewPrefix "lib/docker/cli-plugins" -}}
+{{- $dirs := list -}}
+{{- if hasKey $data "cliPluginsExtraDirs" -}}
+{{-   $dirs = get $data "cliPluginsExtraDirs" -}}
+{{- end -}}
+{{- if not (has $dir $dirs) -}}
+{{-   $dirs = append $dirs $dir -}}
+{{- end -}}
+{{- setValueAtPath "cliPluginsExtraDirs" $dirs $data | toPrettyJson }}
