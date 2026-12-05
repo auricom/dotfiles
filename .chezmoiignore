@@ -44,6 +44,7 @@ mise.toml
 .config/systemd/
 .config/xkb/
 .config/zellij/
+.docker/config.json
 .local/bin/import-dji-osmo
 .local/share/applications/dev.duxlabs.files.desktop
 .local/share/applications/scrcpy*.desktop
