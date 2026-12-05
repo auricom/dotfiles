@@ -2,3 +2,4 @@ dux:
   plugins:
     - dankscale
     - dankHooks
+    - dankTodo
