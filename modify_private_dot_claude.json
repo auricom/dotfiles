@@ -5,9 +5,8 @@
 {{-   $data = fromJson $raw -}}
 {{- end -}}
 {{- $unifi := dict "type" "http" "url" "https://unifi-mcp.xpander.ovh/mcp" -}}
-{{- $unifiToken := joinPath .chezmoi.sourceDir "dot_claude/encrypted_unifi-mcp-token.age" -}}
-{{- if stat $unifiToken -}}
-{{-   $_ := set $unifi "headers" (dict "Authorization" (printf "Bearer %s" (include $unifiToken | decrypt | trim))) -}}
+{{- if lookPath "op" -}}
+{{-   $_ := set $unifi "headers" (dict "Authorization" (printf "Bearer %s" (onepasswordRead "op://kubernetes/unifi/UNIFI_MCP_AUTH_TOKEN" | trim))) -}}
 {{- end -}}
 {{- $data = setValueAtPath "mcpServers.home-assistant" (dict "type" "http" "url" "https://hass-mcp.xpander.ovh/mcp") $data -}}
 {{- setValueAtPath "mcpServers.unifi" $unifi $data | toPrettyJson }}
