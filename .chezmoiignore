@@ -24,6 +24,9 @@ mise.toml
 .claude/themes/catppuccin-system.json
 .codex/themes/catppuccin-system.tmTheme
 
+# Secret read by the ~/.claude.json modify-template, not deployed itself.
+.claude/unifi-mcp-token
+
 {{- if .isServer }}
 .config/autostart/
 .config/discord/
