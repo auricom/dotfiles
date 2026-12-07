@@ -8,6 +8,7 @@ sysexts:
   fedora: []
   # https://github.com/auricom/sysexts (releases hold <name>.conf)
   auricom:
+    - 1password-cli
     - 1password-gui
     - zen-browser
     - recur

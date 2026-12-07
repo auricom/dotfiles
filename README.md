@@ -99,7 +99,14 @@ The packaged version takes over at the next boot. Keep `/var/lib/tailscale`
 intact during rollback. Do not remove other extensions
 or disable their shared `systemd-sysext.service`.
 
-### 1Password system extension
+### 1Password system extensions
+
+`1password-cli` comes from [auricom/sysexts](https://github.com/auricom/sysexts)
+as a separate sysext. It is the official signed `op` RPM, with `/usr/bin/op`
+setgid `onepassword-cli` (GID 1502) so it can unlock through the desktop app, and
+it provides `op` for chezmoi's `onepasswordRead` templates. Remove it like the
+others: drop it from `.chezmoidata/sysexts.yaml`, run
+`sudo rm -f /etc/extensions/1password-cli.raw` and reboot.
 
 `1password-gui` comes from [auricom/sysexts](https://github.com/auricom/sysexts), a
 build of the official signed 1Password RPM with the application moved to
