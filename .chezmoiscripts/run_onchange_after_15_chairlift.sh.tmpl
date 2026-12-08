@@ -1,7 +1,9 @@
 {{- if .isWorkstation }}
 {{- includeTemplate "script-header" . }}
-# Expose the custom update scripts as ChairLift Maintenance actions.
-# /etc/chairlift/config.yml overrides ChairLift's built-in defaults key by key.
+# Tailor ChairLift to Zirconium (niri, fish, no ublue image-info) and expose
+# the custom update scripts as Maintenance actions.
+# /etc/chairlift/config.yml overrides ChairLift's built-in defaults key by key;
+# omitted groups stay enabled, so groups that do not fit are disabled here.
 
 main() {
     log_section "Configuring ChairLift"
@@ -9,6 +11,12 @@ main() {
     content=$(
         cat <<'EOF'
 # Managed by chezmoi.
+agents_page:
+  troubleshooting_group:
+    enabled: false
+applications_page:
+  brew_bundles_group:
+    enabled: false
 maintenance_page:
   maintenance_cleanup_group:
     enabled: true
@@ -16,6 +24,31 @@ maintenance_page:
       - title: Update Everything
         script: {{ .chezmoi.homeDir }}/.local/bin/update-all
         sudo: false
+features_page:
+  bluefin_cli_group:
+    enabled: false
+  desktop_integrations_group:
+    enabled: false
+  features_group:
+    enabled: false
+  compass_group:
+    enabled: false
+livery_page:
+  account_group:
+    enabled: false
+  wallpapers_group:
+    enabled: false
+  livery_app_grid_group:
+    enabled: false
+  livery_foundation_group:
+    enabled: false
+  livery_dock_group:
+    enabled: false
+help_page:
+  help_resources_group:
+    website: https://github.com/zirconium-dev/zirconium
+    issues: https://github.com/zirconium-dev/zirconium/issues
+    chat: https://discord.gg/mmgNQpxwhW
 EOF
     )
     if printf '%s\n' "$content" | sudo cmp -s - "$config"; then
