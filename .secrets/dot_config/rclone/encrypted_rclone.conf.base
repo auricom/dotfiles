@@ -1,0 +1,22 @@
+[minio]
+type = s3
+provider = Minio
+access_key_id = {{ op://homelab/rclone/minio_access_key_id }}
+secret_access_key = {{ op://homelab/rclone/minio_secret_access_key }}
+endpoint = https://s3.feisar.ovh
+acl = private
+
+[gdrive-homelab-backups]
+type = crypt
+remote = gdrive:homelab-backups
+directory_name_encryption = false
+password = {{ op://homelab/rclone/crypt_password }}
+password2 = {{ op://homelab/rclone/crypt_password2 }}
+
+[gdrive]
+type = drive
+client_id = {{ op://homelab/rclone/gdrive_client_id }}
+client_secret = {{ op://homelab/rclone/gdrive_client_secret }}
+scope = drive
+team_drive = 
+token = 

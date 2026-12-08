@@ -1,0 +1,14 @@
+context: k8s
+contexts:
+    k8s:
+        endpoints:
+            - k8s-0
+            - k8s-1
+            - k8s-2
+        nodes:
+            - k8s-0
+            - k8s-1
+            - k8s-2
+        ca: {{ op://homelab/talos/ca }}
+        crt: {{ op://homelab/talos/crt }}
+        key: {{ op://homelab/talos/key }}

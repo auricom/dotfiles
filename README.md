@@ -33,6 +33,8 @@ to regenerate profile flags.
 - `.chezmoiscripts/` — automatic setup; details are in each script's header comments.
 - `.chezmoitemplates/` — shared templates; `.chezmoiexternals/` — downloaded assets.
 - `.chezmoi.toml.tmpl` — profile and encryption settings.
+- `.secrets/` — `op inject` templates; `just secrets` pulls them from 1Password
+  and re-encrypts the matching `.age` files, so `chezmoi apply` never calls `op`.
 
 Edit package declarations in `.chezmoidata/`, then run `chezmoi apply`.
 Use `list-undeclared-packages` to review installed packages missing from declarations.
@@ -104,7 +106,7 @@ or disable their shared `systemd-sysext.service`.
 `1password-cli` comes from [auricom/sysexts](https://github.com/auricom/sysexts)
 as a separate sysext. It is the official signed `op` RPM, with `/usr/bin/op`
 setgid `onepassword-cli` (GID 1502) so it can unlock through the desktop app, and
-it provides `op` for chezmoi's `onepasswordRead` templates. Remove it like the
+it provides `op` for `just secrets`. Remove it like the
 others: drop it from `.chezmoidata/sysexts.yaml`, run
 `sudo rm -f /etc/extensions/1password-cli.raw` and reboot.
 
