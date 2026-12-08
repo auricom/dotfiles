@@ -166,3 +166,30 @@ check profile="":
             bash scripts/check-notifications.sh "build/rendered/$profile/dot_local/lib/common_utils.sh"
         done
     fi
+
+# Each .secrets/<path> is an `op inject` template encrypted to <path>.age.
+# Files whose decrypted content is unchanged are left untouched.
+# Refresh age-encrypted files from 1Password.
+secrets:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cd {{ root }}
+    for tool in op chezmoi; do
+        command -v "$tool" >/dev/null 2>&1 || {
+            printf 'missing %s\n' "$tool" >&2
+            exit 1
+        }
+    done
+    mapfile -d '' templates < <(find .secrets -type f -print0 | sort -z)
+    for template in "${templates[@]}"; do
+        target=${template#.secrets/}.age
+        plain=$(op inject --in-file "$template" && printf x)
+        plain=${plain%x}
+        if [[ -f $target ]] && cmp -s <(chezmoi decrypt "$target") <(printf '%s' "$plain"); then
+            printf 'unchanged %s\n' "$target" >&2
+            continue
+        fi
+        mkdir -p "$(dirname "$target")"
+        printf '%s' "$plain" | chezmoi encrypt --output "$target"
+        printf 'updated %s\n' "$target" >&2
+    done

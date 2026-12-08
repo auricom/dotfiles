@@ -1,0 +1,12 @@
+{
+  "version": "10",
+  "aliases": {
+    "garage": {
+      "url": "https://s3.xpander.ovh",
+      "accessKey": "{{ op://homelab/garage/access_key }}",
+      "secretKey": "{{ op://homelab/garage/secret_key }}",
+      "api": "S3v4",
+      "path": "auto"
+    }
+  }
+}
