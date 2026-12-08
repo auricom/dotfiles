@@ -10,3 +10,7 @@
 .config/systemd/user/update-flatpak.service
 .config/systemd/user/update-flatpak.timer
 .config/systemd/user/timers.target.wants/update-flatpak.timer
+.local/bin/update-distrobox
+.config/systemd/user/update-distrobox.service
+.config/systemd/user/update-distrobox.timer
+.config/systemd/user/timers.target.wants/update-distrobox.timer
