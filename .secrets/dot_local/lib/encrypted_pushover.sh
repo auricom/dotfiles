@@ -1,7 +1,7 @@
 #!/bin/bash
 
-PUSHOVER_APP_TOKEN="{{ op://homelab/pushover/app_token }}"
-PUSHOVER_USER_KEY="{{ op://homelab/pushover/user_key }}"
+PUSHOVER_APP_TOKEN="{{ op://kubernetes/pushover-notifier/pushover_app_token }}"
+PUSHOVER_USER_KEY="{{ op://kubernetes/pushover/pushover_user_key }}"
 
 # Function to send a Pushover message
 send_pushover_message() {
