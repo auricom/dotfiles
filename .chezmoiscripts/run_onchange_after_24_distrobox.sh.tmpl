@@ -2,7 +2,7 @@
 {{- includeTemplate "script-header" . }}
 # Distrobox deployment script
 # Hash dependencies:
-{{- range glob (joinPath .chezmoi.sourceDir "dot_config/distrobox/*.ini.tmpl") }}
+{{- range append (glob (joinPath .chezmoi.sourceDir "dot_config/distrobox/*.ini.tmpl")) (joinPath .chezmoi.sourceDir ".chezmoitemplates/recur-init-hooks") }}
 {{- $source := trimPrefix (printf "%s/" $.chezmoi.sourceDir) . }}
 # {{ $source }}: {{ include $source | sha256sum }}
 {{- end }}
