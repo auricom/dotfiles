@@ -1,6 +1,6 @@
 {{- if .isWorkstation }}
 {{- includeTemplate "script-header" . }}
-# Hand off vendor Brew maintenance to the user timer before step 24 enables it.
+# Disable vendor Brew timers; uupd's brew module owns Homebrew updates.
 # Hosts with brew-proxy need a user-scoped Polkit rule for unattended updates.
 
 main() {

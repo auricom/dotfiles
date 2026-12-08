@@ -1,0 +1,30 @@
+{{- if .isWorkstation }}
+{{- includeTemplate "script-header" . }}
+# Expose the custom update scripts as ChairLift Maintenance actions.
+# /etc/chairlift/config.yml overrides ChairLift's built-in defaults key by key.
+
+main() {
+    log_section "Configuring ChairLift"
+    local config=/etc/chairlift/config.yml content
+    content=$(
+        cat <<'EOF'
+# Managed by chezmoi.
+maintenance_page:
+  maintenance_cleanup_group:
+    enabled: true
+    actions:
+      - title: Update Everything
+        script: {{ .chezmoi.homeDir }}/.local/bin/update-all
+        sudo: false
+EOF
+    )
+    if printf '%s\n' "$content" | sudo cmp -s - "$config"; then
+        return 0
+    fi
+    log_info "Installing $config"
+    sudo mkdir -p /etc/chairlift
+    printf '%s\n' "$content" | sudo install -o root -g root -m 0644 /dev/stdin "$config"
+}
+
+{{ includeTemplate "script-footer" . -}}
+{{- end -}}
