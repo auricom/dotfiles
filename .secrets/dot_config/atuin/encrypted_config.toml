@@ -1,4 +1,0 @@
-dialect = "uk"
-auto_sync = true
-update_check = false
-sync_address = "{{ op://homelab/atuin/sync_address }}"

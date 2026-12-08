@@ -3,8 +3,8 @@
   "aliases": {
     "garage": {
       "url": "https://s3.xpander.ovh",
-      "accessKey": "{{ op://homelab/garage/access_key }}",
-      "secretKey": "{{ op://homelab/garage/secret_key }}",
+      "accessKey": "{{ op://kubernetes/garage/garage_access_key }}",
+      "secretKey": "{{ op://kubernetes/garage/garage_secret_key }}",
       "api": "S3v4",
       "path": "auto"
     }
