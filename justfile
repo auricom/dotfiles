@@ -66,6 +66,7 @@ render profile:
         .chezmoiscripts/*.sh.tmpl
         dot_local/bin/*.tmpl
         dot_local/lib/*.sh.tmpl
+        dot_local/share/recur-box/executable_refresh.tmpl
         executable_dot_bashrc.tmpl
         .chezmoitemplates/sysext-updater
     )

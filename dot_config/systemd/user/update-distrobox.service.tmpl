@@ -1,7 +1,0 @@
-{{ includeTemplate "systemd-oneshot" (dict
-    "description" "distrobox upgrade"
-    "execPre" "/usr/bin/nm-online --quiet --timeout=30"
-    "condition" "%h/.local/bin/update-distrobox"
-    "exec" "/usr/bin/bash -c \"%h/.local/bin/update-distrobox\""
-    "path" (printf "/usr/bin:%s" (includeTemplate "brew-path" . | trim))
-) -}}

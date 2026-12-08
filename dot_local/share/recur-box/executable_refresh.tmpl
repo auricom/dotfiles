@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+
+# Runs as root inside the Recur distroboxes from APT::Update::Pre-Invoke.
+# Updates Codex and stages the latest Recur release in a local apt repository,
+# so the apt upgrade that follows (uupd's distrobox upgrade) installs it.
+
+set -Eeuo pipefail
+
+readonly REPO=/var/lib/recur-apt
+readonly USER_NAME={{ .chezmoi.username | quote }}
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+# The Recur repository is private: gh needs the host user's auth and keyring.
+as_user() {
+    runuser -u "$USER_NAME" -- env HOME={{ .chezmoi.homeDir | quote }} \
+        XDG_RUNTIME_DIR=/run/user/{{ .chezmoi.uid }} \
+        DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/{{ .chezmoi.uid }}/bus "$@"
+}
+
+# A private npm cache keeps root-owned files out of the shared ~/.npm.
+update_codex() {
+    local latest current
+    latest=$(npm view --cache "$tmp/npm" @openai/codex version) || return
+    current=$(node -p "require('$(npm root -g)/@openai/codex/package.json').version" 2>/dev/null || true)
+    [[ $current == "$latest" ]] && return
+    echo "Codex ${current:-none} -> ${latest}"
+    npm install --global --cache "$tmp/npm" "@openai/codex@${latest}"
+}
+
+stage_recur() {
+    local tag
+    tag=$(as_user gh release view --repo celestiaorg/recur --json tagName -q .tagName) || return
+    [[ $(cat "$REPO/tag" 2>/dev/null) == "$tag" ]] && return
+    echo "Staging Recur ${tag}"
+    chmod 0711 "$tmp"
+    install -d -o "$USER_NAME" "$tmp/dl" || return
+    as_user gh release download "$tag" --repo celestiaorg/recur \
+        --pattern Recur-linux-amd64.deb --dir "$tmp/dl" || return
+    install -m 0644 "$tmp/dl/Recur-linux-amd64.deb" "$REPO/recur.deb" || return
+    (cd "$REPO" && apt-ftparchive packages . >Packages && apt-ftparchive release . >Release) || return
+    echo "$tag" >"$REPO/tag"
+}
+
+status=0
+update_codex || status=$?
+stage_recur || status=$?
+exit "$status"

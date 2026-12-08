@@ -52,6 +52,7 @@ mise.toml
 .local/share/applications/dev.duxlabs.files.desktop
 .local/share/applications/scrcpy*.desktop
 .local/share/icons/hicolor/scalable/apps/dev.duxlabs.files.svg
+.local/share/recur-box/
 .kube/config
 .talos
 .var

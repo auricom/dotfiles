@@ -1,0 +1,3 @@
+// Linked into the Recur distroboxes' /etc/apt/apt.conf.d by their init hooks.
+// A failed refresh must not block apt update; its errors stay in the output.
+APT::Update::Pre-Invoke { "{{ .chezmoi.homeDir }}/.local/share/recur-box/refresh || true"; };
