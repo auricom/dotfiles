@@ -1,5 +1,5 @@
 {{ includeTemplate "systemd-oneshot" (dict
-    "description" "distrobox upgrade"
+    "description" "Codex and Recur update in distroboxes"
     "execPre" "/usr/bin/nm-online --quiet --timeout=30"
     "condition" "%h/.local/bin/update-distrobox"
     "exec" "/usr/bin/bash -c \"%h/.local/bin/update-distrobox\""

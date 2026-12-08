@@ -1,5 +1,5 @@
 [Unit]
-Description=distrobox upgrade daily
+Description=Codex and Recur update in distroboxes daily
 
 [Timer]
 OnCalendar=daily

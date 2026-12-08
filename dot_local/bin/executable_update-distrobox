@@ -44,9 +44,7 @@ fi
 '
 
 main() {
-    require_no_args "Upgrade distroboxes and their Recur installations." "$@"
-    log_section "Upgrading distroboxes"
-    distrobox-upgrade --all
+    require_no_args "Update Codex and Recur in the Recur distroboxes." "$@"
 
     local box
     for box in "${RECUR_BOXES[@]}"; do
