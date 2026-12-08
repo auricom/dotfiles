@@ -54,9 +54,8 @@ brew:
       - docker # Docker CLI
       - docker-compose # Multi-container orchestration for Docker
       - lima # Linux VMs
-      - minijinja-cli # Render Jinja2 templates directly from the command line to stdout
       - opencode # AI agent
-      - pi-coding-agent # AI Agent
+      # - pi-coding-agent # AI Agent
       - podman # Rootless container engine
       - pre-commit # Framework for managing and maintaining pre-commit hooks
 

@@ -12,10 +12,17 @@ brew "{{ . }}"
 {{- end }}
 {{- end }}
 {{- if .isWorkstation }}
+{{- range .cask_taps }}
+tap "{{ . }}"
+{{- end }}
+
 {{- range $category, $config := .cask }}
 # {{ $category | replace "_" " " | title }}
 {{- range $config.packages }}
 cask "{{ . }}"
+{{- end }}
+{{- range index $config "trusted_packages" }}
+cask "{{ . }}", trusted: true
 {{- end }}
 
 {{- end }}

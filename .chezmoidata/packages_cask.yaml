@@ -1,8 +1,13 @@
+cask_taps:
+  - projectbluefin/tap
+
 cask:
   applications:
     packages:
       - claude-code # Claude AI coding assistant
       - codex # OpenAI Codex CLI
+    trusted_packages:
+      - projectbluefin/tap/chairlift # Bluefin system management
 
   fonts:
     packages:
