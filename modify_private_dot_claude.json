@@ -1,4 +1,7 @@
 {{- /* chezmoi:modify-template */ -}}
+{{- /* Return the file untouched when the managed MCP servers already match:
+       toPrettyJson sorts keys, while Claude Code keeps insertion order, so
+       re-serialising would leave a permanent diff and block update-dotfiles. */ -}}
 {{- $raw := .chezmoi.stdin | trim -}}
 {{- $data := dict -}}
 {{- if $raw -}}
@@ -9,5 +12,14 @@
 {{- if stat $unifiToken -}}
 {{-   $_ := set $unifi "headers" (dict "Authorization" (printf "Bearer %s" (include $unifiToken | decrypt | trim))) -}}
 {{- end -}}
-{{- $data = setValueAtPath "mcpServers.home-assistant" (dict "type" "http" "url" "https://hass-mcp.xpander.ovh/mcp") $data -}}
-{{- setValueAtPath "mcpServers.unifi" $unifi $data | toPrettyJson }}
+{{- $want := dict "home-assistant" (dict "type" "http" "url" "https://hass-mcp.xpander.ovh/mcp") "unifi" $unifi -}}
+{{- $have := dict -}}
+{{- if hasKey $data "mcpServers" -}}
+{{-   $have = pick $data.mcpServers "home-assistant" "unifi" -}}
+{{- end -}}
+{{- if and $raw (eq (toJson $have) (toJson $want)) -}}
+{{-   .chezmoi.stdin -}}
+{{- else -}}
+{{-   $data = setValueAtPath "mcpServers.home-assistant" (index $want "home-assistant") $data -}}
+{{-   setValueAtPath "mcpServers.unifi" $unifi $data | toPrettyJson }}
+{{- end -}}
