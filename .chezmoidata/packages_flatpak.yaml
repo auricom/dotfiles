@@ -29,6 +29,7 @@ flatpak:
       - com.danklinux.dankcalendar # Dux Calendar - calendar app
       - com.orcaslicer.OrcaSlicer # 3D Printer slicer
       - org.gnome.Evince # GNOME document viewer
+      - io.github.word_sys.word-sys-pdf-editor # Word-Sys PDF Editor - PDF editing
       - info.portfolio_performance.PortfolioPerformance # Portfolio Performance - investment portfolio tracker
       - io.kopia.KopiaUI # KopiaUI - encrypted snapshot backups
 
