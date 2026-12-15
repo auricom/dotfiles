@@ -4,9 +4,15 @@
 {{- if $raw -}}
 {{-   $data = fromJson $raw -}}
 {{- end -}}
+{{- $before := toJson $data -}}
 {{- $hook := joinPath .chezmoi.homeDir ".local/bin/terminal-theme" -}}
 {{- range .dux.plugins -}}
 {{-   $data = setValueAtPath (printf "%s.enabled" .) true $data -}}
 {{- end -}}
 {{- $data = setValueAtPath "dankHooks.lightMode" $hook $data -}}
-{{- setValueAtPath "dankHooks.dankHooksStarted" $hook $data | toPrettyJson }}
+{{- $data = setValueAtPath "dankHooks.dankHooksStarted" $hook $data -}}
+{{- if eq $before (toJson $data) -}}
+{{- .chezmoi.stdin -}}
+{{- else -}}
+{{- $data | toPrettyJson }}
+{{ end -}}
