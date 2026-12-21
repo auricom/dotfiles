@@ -23,7 +23,8 @@ report() {
 
     installed=$("$@")
     # <key>_ignored lists packages installed outside chezmoi that should not be reported.
-    declared=$(chezmoi execute-template "{{ range list \"${key}\" \"${key}_ignored\" }}{{ range index \$ . }}{{ range .packages }}{{ . }}{{ \"\\n\" }}{{ end }}{{ end }}{{ end }}")
+    # trusted_packages use tap-qualified names; brew lists only the short name.
+    declared=$(chezmoi execute-template "{{ range list \"${key}\" \"${key}_ignored\" }}{{ range index \$ . }}{{ range .packages }}{{ . }}{{ \"\\n\" }}{{ end }}{{ range index . \"trusted_packages\" }}{{ base . }}{{ \"\\n\" }}{{ end }}{{ end }}{{ end }}")
     extra=$(LC_ALL=C comm -23 <(printf '%s\n' "${installed}" | LC_ALL=C sort -u) \
         <(printf '%s\n' "${declared}" | LC_ALL=C sort -u))
 
