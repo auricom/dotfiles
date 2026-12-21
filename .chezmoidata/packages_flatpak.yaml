@@ -19,8 +19,8 @@ flatpak:
   media:
     packages:
       - fr.handbrake.ghb # HandBrake - video transcoder
-      - io.github.quodlibet.QuodLibet # Quod Libet - music player and library manager
       - org.bunkus.mkvtoolnix-gui # MKVToolNix - create and edit MKV files
+      - org.fooyin.fooyin # fooyin - customizable music player
       - org.gnome.Showtime # GNOME Video player
       - org.musicbrainz.Picard # MusicBrainz Picard - music file tagger
 
