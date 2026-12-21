@@ -23,6 +23,7 @@ flatpak:
       - org.fooyin.fooyin # fooyin - customizable music player
       - org.gnome.Showtime # GNOME Video player
       - org.musicbrainz.Picard # MusicBrainz Picard - music file tagger
+      - org.videolan.VLC # VLC - multimedia player
 
   productivity:
     packages:
@@ -30,6 +31,7 @@ flatpak:
       - com.orcaslicer.OrcaSlicer # 3D Printer slicer
       - org.gnome.Evince # GNOME document viewer
       - info.portfolio_performance.PortfolioPerformance # Portfolio Performance - investment portfolio tracker
+      - io.github.word_sys.word-sys-pdf-editor # Word-Sys PDF Editor
       - io.kopia.KopiaUI # KopiaUI - encrypted snapshot backups
 
   utilities:
@@ -47,6 +49,7 @@ flatpak:
       - org.gnome.Calculator # GNOME Calculator
       - org.gnome.font-viewer # GNOME Font viewer
       - org.gnome.Loupe # GNOME Image viewer
+      - org.fedoraproject.MediaWriter # Fedora Media Writer - write OS images to USB
       - org.gnome.TextEditor # GNOME Text Editor
 
   games:
@@ -56,3 +59,14 @@ flatpak:
   stream_deck:
     packages:
       - me.amankhanna.opendeck # OpenDeck - Stream Deck controller
+
+# Apps installed outside Flathub (local .flatpak bundles): never installed by
+# chezmoi, only ignored by list-undeclared-packages.
+flatpak_ignored:
+  storyteller:
+    packages:
+      - ai.storyteller.artcraft-launcher # ArtCraft launcher
+      - ai.storyteller.filmcraft # FilmCraft
+      - ai.storyteller.lightcraft # LightCraft
+      - ai.storyteller.photocraft # PhotoCraft
+      - ai.storyteller.wordcraft # WordCraft
