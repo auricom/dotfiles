@@ -10,6 +10,7 @@ brew:
       - wget # Internet file retriever
       - yq # YAML parsing
       - jq # JSON parsing
+      - squashfs # mksquashfs for SELinux sysext preparation
 
   modern_cli:
     server: true
