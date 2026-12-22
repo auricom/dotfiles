@@ -7,7 +7,7 @@ SOPS_AGE_KEY_FILE = "{{ env.HOME }}/.config/sops/age/chezmoi.txt"
 postinstall = "mise exec -- lefthook install"
 
 [tools]
-just = "1.59.0"
+just = "1.60.0"
 lefthook = "2.3.3"
 node = "latest"
 oxfmt = "0.75.0"
