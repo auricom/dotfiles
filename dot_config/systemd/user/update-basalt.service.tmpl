@@ -1,0 +1,9 @@
+{{ includeTemplate "systemd-oneshot" (dict
+    "description" "Basalt image update on the GPU desktop"
+    "execPre" "/usr/bin/nm-online --quiet --timeout=30"
+    "condition" "%h/.local/bin/basalt-remote"
+    "exec" "/usr/bin/bash -c \"%h/.local/bin/basalt-remote update\""
+    "note" "Compiling the CUDA engine can take well over an hour."
+    "timeout" "4h"
+    "path" (includeTemplate "brew-path" . | trim)
+) -}}

@@ -1,0 +1,13 @@
+{
+  "host": "auricom@claude-gaming.feisar.ovh",
+  "repository": "https://github.com/jesdga95/basalt.git",
+  "ref": "latest",
+  "models": {
+    "qwen4": {
+      "repo": "jesdga/Qwen4-35B-A3B-Basalt",
+      "file": "Qwen4-35B-A3B-NVFP4.basalt",
+      "kv": "int8",
+      "max-context": 131072
+    }
+  }
+}

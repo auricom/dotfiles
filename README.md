@@ -210,6 +210,30 @@ desktop notification when no device is reachable. Enable USB
 debugging on the device first. To remove the sysext, drop `scrcpy` from
 `.chezmoidata/sysexts.yaml`, run `sudo rm -f /etc/extensions/scrcpy.raw` and reboot.
 
+### Remote Basalt LLM server
+
+`basalt-remote` runs [Basalt](https://github.com/jesdga95/basalt) on the GPU
+desktop from a workstation over SSH, as a rootless Podman quadlet using the
+NVIDIA CDI device. The API is served on the LAN at `http://<host>:8080/v1`. The host only needs Podman and the NVIDIA driver; nothing
+from these dotfiles is applied there. Host, Basalt ref and models live in
+`~/.config/basalt-remote/config.json`; a `ref` of `latest` follows the newest
+stable release tag.
+
+```sh
+basalt-remote setup        # quadlet, data folders, lingering
+basalt-remote build        # build the image on the host
+basalt-remote pull qwen4   # download the model on the host
+basalt-remote up qwen4     # serve it on http://<host>:8080/v1 and wait until healthy
+basalt-remote down
+```
+
+The server is not started at boot and serves one model at a time. If `up`
+reports the API unreachable from the workstation, open port 8080/tcp in the
+host firewall. Rerun `basalt-remote setup` after changing the quadlet.
+`basalt-remote update` builds a new release only when the host lacks it, and
+skips an unreachable host; the weekly `update-basalt` user timer and `update-all`
+run it. A new image is used the next time `up` starts a model.
+
 ## Contributing
 
 Follow [AGENTS.md](AGENTS.md) for script conventions. Install check tools and hooks:

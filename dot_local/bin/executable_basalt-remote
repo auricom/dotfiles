@@ -1,0 +1,305 @@
+#!/usr/bin/env bash
+
+# Run Basalt LLM servers on the GPU desktop from this workstation, over SSH.
+# Usage: basalt-remote <command> [argument]; see --help for the commands.
+#
+# ~/.config/basalt-remote/config.json sets the SSH host, the Basalt git
+# repository and ref to build, and the models. A ref of
+# "latest" (the default) is the newest stable vX.Y.Z tag of the repository.
+# `update` builds that ref only when the host has no image for it yet, and skips
+# when the host is unreachable (off or booted into another OS); the
+# update-basalt user service runs it weekly and from update-all. A new image is
+# used the next time `up` starts a model. Each model
+# names its Hugging Face repo and .basalt file; its other keys (kv, max-context,
+# gpu...) go unchanged into the model entry of the generated basalt_config.json.
+#
+# The host needs Podman, the NVIDIA driver and its CDI spec (nvidia.com/gpu=all).
+# Basalt runs there as the rootless quadlet ~/.config/containers/systemd/basalt.container,
+# and a short-name alias for its Dockerfile's base image in
+# ~/.config/containers/registries.conf.d/50-basalt.conf,
+# with its config in ~/.local/share/basalt/data and models in ~/.local/share/basalt/models.
+# `setup` enables lingering so the server outlives the SSH session, and restarts
+# a running server when the quadlet changed. One model is
+# served at a time: `up` replaces the running one. The API listens on port 8080
+# of every host interface, so LAN clients reach http://<host>:8080/v1 directly;
+# `up` warns when the host firewall blocks it from here.
+# Remote commands avoid shell-specific syntax: the host's login shell may be fish.
+
+set -Eeuo pipefail
+
+# shellcheck source=common_utils.sh
+source "${HOME}/.local/lib/common_utils.sh"
+trap 'report_error "$?" "$LINENO"' ERR
+
+readonly CONFIG="${XDG_CONFIG_HOME:-${HOME}/.config}/basalt-remote/config.json"
+readonly QUADLET="${HOME}/.local/share/basalt-remote/basalt.container"
+readonly REGISTRIES="${HOME}/.local/share/basalt-remote/registries.conf"
+# Relative to the remote home, expanded there through ~/.
+readonly REMOTE_ROOT=".local/share/basalt"
+readonly UNIT="basalt.service"
+readonly UV_IMAGE="ghcr.io/astral-sh/uv:python3.12-bookworm-slim"
+
+HOST=""
+
+usage() {
+    cat <<EOF
+Usage: ${0##*/} <command> [argument]
+
+Run Basalt LLM servers on the GPU desktop over SSH.
+
+Commands:
+  setup          Install the Podman quadlet and data folders on the host
+  build [ref]    Build the Basalt image on the host (default: configured ref)
+  update         Build the configured ref if the host does not have it yet
+  pull <model>   Download a model's .basalt file on the host
+  up <model>     Serve a model, replacing the running one, and wait until healthy
+  down           Stop the server
+  status         Show the server unit status
+  logs           Follow the server logs
+  models         List the configured models
+EOF
+}
+
+usage_error() {
+    log_error "Usage: ${0##*/} <setup|build [ref]|update|pull <model>|up <model>|down|status|logs|models>"
+    exit 2
+}
+
+remote() {
+    ssh -o BatchMode=yes "${HOST}" "$@"
+}
+
+# Config values are embedded in remote command lines, so allow only plain words.
+require_safe() {
+    local value
+    for value in "$@"; do
+        if [[ ! ${value} =~ ^[A-Za-z0-9._:/@#+=-]+$ ]]; then
+            log_error "Unsupported characters in config value" value "${value}" config "${CONFIG}"
+            exit 1
+        fi
+    done
+}
+
+config_value() {
+    jq -er "$1" "${CONFIG}"
+}
+
+model_value() {
+    jq -er --arg model "$1" --arg key "$2" '.models[$model][$key]' "${CONFIG}"
+}
+
+require_model() {
+    if ! jq -e --arg model "$1" '.models | has($model)' "${CONFIG}" >/dev/null; then
+        log_error "Unknown model" model "$1" config "${CONFIG}"
+        cmd_models >&2
+        exit 1
+    fi
+}
+
+cmd_setup() {
+    log_section "Setting up Basalt on ${HOST}"
+    local changed=false
+    remote "mkdir -p ~/${REMOTE_ROOT}/data ~/${REMOTE_ROOT}/models ~/.config/containers/systemd ~/.config/containers/registries.conf.d"
+    if ! remote "cat ~/.config/containers/systemd/basalt.container 2>/dev/null" | cmp -s - "${QUADLET}"; then
+        changed=true
+    fi
+    remote "cat > ~/.config/containers/systemd/basalt.container" <"${QUADLET}"
+    remote "cat > ~/.config/containers/registries.conf.d/50-basalt.conf" <"${REGISTRIES}"
+    remote "systemctl --user daemon-reload"
+    log_info "Quadlet installed" host "${HOST}"
+
+    # A running server keeps its old container settings until restarted; a stopped
+    # one stays stopped and picks up the new quadlet at its next `up`.
+    if [[ ${changed} == true ]] && remote "systemctl --user is-active --quiet ${UNIT}"; then
+        remote "systemctl --user restart ${UNIT}"
+        log_info "Quadlet changed; restarted the running server" unit "${UNIT}"
+    fi
+
+    if ! remote "loginctl enable-linger"; then
+        log_warn "Could not enable lingering; the server stops when your last session on the host ends"
+    fi
+    if ! remote "test -e /etc/cdi/nvidia.yaml || test -e /var/run/cdi/nvidia.yaml"; then
+        log_warn "No NVIDIA CDI spec found on the host; containers cannot reach the GPU" \
+            fix "sudo nvidia-ctk cdi generate --output=/etc/cdi/nvidia.yaml"
+    fi
+}
+
+# Print the configured ref, resolving "latest" to the newest stable vX.Y.Z tag.
+resolve_ref() {
+    local repository=$1 ref
+    ref=$(config_value '.ref // "latest"')
+    if [[ ${ref} != latest ]]; then
+        printf '%s\n' "${ref}"
+        return
+    fi
+    require_command git "resolving the latest Basalt release"
+    ref=$(git -c versionsort.suffix=- ls-remote --tags --refs --sort=-v:refname "${repository}" 'v*' |
+        awk -F/ '$3 !~ /-/ { print $3; exit }')
+    if [[ -z ${ref} ]]; then
+        log_error "No release tag found" repository "${repository}"
+        return 1
+    fi
+    printf '%s\n' "${ref}"
+}
+
+# Image tags cannot hold every git ref character.
+image_tag() {
+    printf '%s\n' "${1//[^A-Za-z0-9._-]/-}"
+}
+
+build_image() {
+    local repository=$1 ref=$2 tag old
+    local -a tty=(-n)
+    [[ -t 0 && -t 1 ]] && tty=(-t)
+    tag=$(image_tag "${ref}")
+
+    log_section "Building Basalt ${ref} on ${HOST}"
+    log_info "Compiling the CUDA engine takes a while"
+    ssh "${tty[@]}" -o BatchMode=yes "${HOST}" \
+        "podman build --tag localhost/basalt:${tag} --tag localhost/basalt:latest ${repository}#${ref}"
+    log_info "Image built" ref "${ref}"
+
+    # Keep only the new image; one still used by a running container stays until its next start.
+    while read -r -u 3 old; do
+        [[ -n ${old} && ${old} != "${tag}" && ${old} != latest ]] || continue
+        remote "podman rmi localhost/basalt:${old}" >/dev/null 2>&1 || log_debug "Kept image" tag "${old}"
+    done 3< <(remote "podman images --format '{{.Tag}}' localhost/basalt")
+    remote "podman image prune --force" >/dev/null
+}
+
+cmd_build() {
+    local repository ref
+    repository=$(config_value '.repository')
+    require_safe "${repository}"
+    ref=${1:-$(resolve_ref "${repository}")}
+    require_safe "${ref}"
+    build_image "${repository}" "${ref}"
+}
+
+cmd_update() {
+    local repository ref tag
+    repository=$(config_value '.repository')
+    require_safe "${repository}"
+    ref=$(resolve_ref "${repository}")
+    require_safe "${ref}"
+    tag=$(image_tag "${ref}")
+
+    if ! ssh -n -o BatchMode=yes -o ConnectTimeout=10 "${HOST}" true 2>/dev/null; then
+        log_warn "Host unreachable; skipping Basalt update" host "${HOST}"
+        return 0
+    fi
+    if remote "podman image exists localhost/basalt:${tag}"; then
+        log_info "Basalt image is up to date" ref "${ref}"
+        return 0
+    fi
+    build_image "${repository}" "${ref}"
+    if remote "systemctl --user is-active --quiet ${UNIT}"; then
+        log_info "The running server keeps the old image until restarted" fix "${0##*/} up <model>"
+    fi
+}
+
+cmd_pull() {
+    local name=$1 repo file
+    require_model "${name}"
+    repo=$(model_value "${name}" repo)
+    file=$(model_value "${name}" file)
+    require_safe "${repo}" "${file}"
+
+    log_section "Downloading ${file} on ${HOST}"
+    ssh -t "${HOST}" "podman run --rm --security-opt label=disable -v ~/${REMOTE_ROOT}/models:/models ${UV_IMAGE} uv tool run --from huggingface-hub hf download ${repo} ${file} --local-dir /models"
+    log_info "Model downloaded" model "${name}"
+}
+
+cmd_up() {
+    local name=$1 file
+    require_model "${name}"
+    file=$(model_value "${name}" file)
+    require_safe "${file}"
+
+    if ! remote "test -s ~/${REMOTE_ROOT}/models/${file}"; then
+        log_error "Model is not on the host yet" model "${name}" fix "${0##*/} pull ${name}"
+        exit 1
+    fi
+
+    log_section "Serving ${name} on ${HOST}"
+    # The container always listens on 8080; the quadlet publishes it on every host interface.
+    # Basalt rejects Host headers other than loopback names (DNS rebinding protection),
+    # so allow the configured host name that LAN clients use.
+    jq --arg model "${name}" --arg host "${HOST#*@}" '
+        .models[$model] as $entry
+        | {
+            version: 2,
+            models: [{gpu: 0} + ($entry | del(.repo, .file)) + {model: ("/models/" + $entry.file), alias: $model}],
+            server: {port: 8080, "allowed-host": $host}
+        }' "${CONFIG}" |
+        remote "cat > ~/${REMOTE_ROOT}/data/basalt_config.json"
+    remote "systemctl --user restart ${UNIT}"
+
+    if ! wait_for "Waiting for ${name} to load..." until \
+        ssh -n -o BatchMode=yes "${HOST}" "curl -fsS http://127.0.0.1:8080/health"; then
+        remote "journalctl --user -u ${UNIT} -n 30 --no-pager" >&2 || true
+        return 1
+    fi
+
+    local url="http://${HOST#*@}:8080"
+    if ! curl -fsS --max-time 5 "${url}/health" >/dev/null 2>&1; then
+        log_warn "Server is healthy on the host but unreachable from here; open the port in the host firewall" \
+            url "${url}/v1" fix "sudo firewall-cmd --permanent --add-port=8080/tcp && sudo firewall-cmd --reload"
+        return 0
+    fi
+    log_info "Serving" model "${name}" url "${url}/v1"
+}
+
+cmd_down() {
+    log_section "Stopping Basalt on ${HOST}"
+    remote "systemctl --user stop ${UNIT}"
+    log_info "Server stopped"
+}
+
+cmd_status() {
+    local status=0
+    remote "systemctl --user status ${UNIT} --no-pager" || status=$?
+    # systemctl status returns 3 for a stopped unit, which is a valid answer here.
+    if ((status != 0 && status != 3)); then
+        return "${status}"
+    fi
+}
+
+cmd_logs() {
+    # Interrupting the follow is the normal way out.
+    ssh -t "${HOST}" "journalctl --user -u ${UNIT} -n 100 -f" || true
+}
+
+cmd_models() {
+    jq -r '.models | to_entries[] | "\(.key)\t\(.value.repo)/\(.value.file)"' "${CONFIG}"
+}
+
+main() {
+    if (($# == 1)) && [[ $1 == --help || $1 == -h ]]; then
+        usage
+        exit 0
+    fi
+    (($# >= 1)) || usage_error
+    local command=$1
+    shift
+    case ${command} in
+        setup | update | down | status | logs | models) (($# == 0)) || usage_error ;;
+        build) (($# <= 1)) || usage_error ;;
+        pull | up) (($# == 1)) || usage_error ;;
+        *) usage_error ;;
+    esac
+
+    require_command jq "Basalt remote configuration"
+    require_command ssh "Basalt remote control"
+    require_command curl "Basalt API check"
+    if [[ ! -r ${CONFIG} ]]; then
+        log_error "Missing configuration" path "${CONFIG}"
+        exit 1
+    fi
+    HOST=$(config_value '.host')
+    require_safe "${HOST}"
+
+    "cmd_${command}" "$@"
+}
+
+main "$@"

@@ -29,6 +29,9 @@ mise.toml
 
 {{- if .isServer }}
 .config/autostart/
+.config/basalt-remote/
+.local/bin/basalt-remote
+.local/share/basalt-remote/
 .config/discord/
 .config/containers/
 .config/containers/systemd/resilio-sync*

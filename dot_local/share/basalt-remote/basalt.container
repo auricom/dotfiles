@@ -1,0 +1,24 @@
+# Basalt LLM server, pushed to the GPU host by `basalt-remote setup`.
+# No [Install] section: the server only runs when `basalt-remote up` starts it.
+# The API is published on every host interface so LAN clients call it directly.
+
+[Unit]
+Description=Basalt LLM server
+
+[Container]
+Image=localhost/basalt:latest
+ContainerName=basalt
+AddDevice=nvidia.com/gpu=all
+# The NVIDIA device nodes are not labelled for containers under SELinux.
+SecurityLabelDisable=true
+# The image runs as uid 1000; map it to the host user so /data stays writable.
+UserNS=keep-id:uid=1000,gid=1000
+ReadOnly=true
+Tmpfs=/tmp
+Volume=%h/.local/share/basalt/data:/data
+Volume=%h/.local/share/basalt/models:/models:ro
+PublishPort=8080:8080
+
+[Service]
+Restart=on-failure
+TimeoutStartSec=300
