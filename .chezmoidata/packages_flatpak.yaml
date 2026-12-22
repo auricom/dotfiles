@@ -1,7 +1,6 @@
 flatpak:
   browsers:
     packages:
-      - app.zen_browser.zen # Zen Browser - privacy-focused Firefox-based browser
       - org.chromium.Chromium # Chromium - open-source web browser
 
   communication:
