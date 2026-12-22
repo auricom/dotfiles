@@ -3,6 +3,7 @@ AGENTS.md
 .editorconfig
 .lefthook.toml
 .shellcheckrc
+.sops.yaml
 .mise
 .justfile
 scripts

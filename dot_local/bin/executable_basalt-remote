@@ -23,6 +23,10 @@
 # served at a time: `up` replaces the running one. The API listens on port 8080
 # of every host interface, so LAN clients reach http://<host>:8080/v1 directly;
 # `up` warns when the host firewall blocks it from here.
+# The /v1 API requires a key: ~/.config/basalt-remote/secrets.sops.yaml holds it
+# as api_key, encrypted with sops for the chezmoi age identity. `setup` and `up`
+# copy it to ~/.local/share/basalt/data/api-key on the host (mode 600), which the
+# quadlet passes as --api-key-file; `key` prints it for clients.
 # Remote commands avoid shell-specific syntax: the host's login shell may be fish.
 
 set -Eeuo pipefail
@@ -34,6 +38,8 @@ trap 'report_error "$?" "$LINENO"' ERR
 readonly CONFIG="${XDG_CONFIG_HOME:-${HOME}/.config}/basalt-remote/config.json"
 readonly QUADLET="${HOME}/.local/share/basalt-remote/basalt.container"
 readonly REGISTRIES="${HOME}/.local/share/basalt-remote/registries.conf"
+readonly SECRETS="${XDG_CONFIG_HOME:-${HOME}/.config}/basalt-remote/secrets.sops.yaml"
+readonly AGE_IDENTITY="${HOME}/.config/sops/age/chezmoi.txt"
 # Relative to the remote home, expanded there through ~/.
 readonly REMOTE_ROOT=".local/share/basalt"
 readonly UNIT="basalt.service"
@@ -57,11 +63,12 @@ Commands:
   status         Show the server unit status
   logs           Follow the server logs
   models         List the configured models
+  key            Print the API key for clients
 EOF
 }
 
 usage_error() {
-    log_error "Usage: ${0##*/} <setup|build [ref]|update|pull <model>|up <model>|down|status|logs|models>"
+    log_error "Usage: ${0##*/} <setup|build [ref]|update|pull <model>|up <model>|down|status|logs|models|key>"
     exit 2
 }
 
@@ -96,6 +103,19 @@ require_model() {
     fi
 }
 
+api_key() {
+    require_command sops "decrypting the Basalt API key"
+    SOPS_AGE_KEY_FILE="${SOPS_AGE_KEY_FILE:-${AGE_IDENTITY}}" \
+        sops decrypt --extract '["api_key"]' "${SECRETS}"
+}
+
+# Decrypt before writing so a sops failure never truncates the host's key file.
+push_api_key() {
+    local key
+    key=$(api_key)
+    printf '%s' "${key}" | remote "umask 077 && cat > ~/${REMOTE_ROOT}/data/api-key"
+}
+
 cmd_setup() {
     log_section "Setting up Basalt on ${HOST}"
     local changed=false
@@ -105,8 +125,9 @@ cmd_setup() {
     fi
     remote "cat > ~/.config/containers/systemd/basalt.container" <"${QUADLET}"
     remote "cat > ~/.config/containers/registries.conf.d/50-basalt.conf" <"${REGISTRIES}"
+    push_api_key
     remote "systemctl --user daemon-reload"
-    log_info "Quadlet installed" host "${HOST}"
+    log_info "Quadlet and API key installed" host "${HOST}"
 
     # A running server keeps its old container settings until restarted; a stopped
     # one stays stopped and picks up the new quadlet at its next `up`.
@@ -233,6 +254,7 @@ cmd_up() {
             server: {port: 8080, "allowed-host": $host}
         }' "${CONFIG}" |
         remote "cat > ~/${REMOTE_ROOT}/data/basalt_config.json"
+    push_api_key
     remote "systemctl --user restart ${UNIT}"
 
     if ! wait_for "Waiting for ${name} to load..." until \
@@ -270,6 +292,10 @@ cmd_logs() {
     ssh -t "${HOST}" "journalctl --user -u ${UNIT} -n 100 -f" || true
 }
 
+cmd_key() {
+    printf '%s\n' "$(api_key)"
+}
+
 cmd_models() {
     jq -r '.models | to_entries[] | "\(.key)\t\(.value.repo)/\(.value.file)"' "${CONFIG}"
 }
@@ -283,7 +309,7 @@ main() {
     local command=$1
     shift
     case ${command} in
-        setup | update | down | status | logs | models) (($# == 0)) || usage_error ;;
+        setup | update | down | status | logs | models | key) (($# == 0)) || usage_error ;;
         build) (($# <= 1)) || usage_error ;;
         pull | up) (($# == 1)) || usage_error ;;
         *) usage_error ;;

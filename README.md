@@ -234,6 +234,16 @@ host firewall. Rerun `basalt-remote setup` after changing the quadlet.
 skips an unreachable host; the weekly `update-basalt` user timer and `update-all`
 run it. A new image is used the next time `up` starts a model.
 
+The `/v1` API requires a key. It lives in
+`dot_config/basalt-remote/secrets.sops.yaml` (`api_key`), encrypted with sops for
+the chezmoi age recipient (see `.sops.yaml`); `setup` and `up` copy it to the
+host for `--api-key-file`. Clients send it as `Authorization: Bearer <key>`:
+
+```sh
+set -x OPENAI_API_KEY (basalt-remote key)   # fish
+sops dot_config/basalt-remote/secrets.sops.yaml   # rotate (mise sets SOPS_AGE_KEY_FILE here), then: basalt-remote setup
+```
+
 ## Contributing
 
 Follow [AGENTS.md](AGENTS.md) for script conventions. Install check tools and hooks:

@@ -1,5 +1,7 @@
 [env]
 JUST_UNSTABLE = "1"
+# sops files in this repo are encrypted for the chezmoi age identity (.sops.yaml).
+SOPS_AGE_KEY_FILE = "{{ env.HOME }}/.config/sops/age/chezmoi.txt"
 
 [hooks]
 postinstall = "mise exec -- lefthook install"

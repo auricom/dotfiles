@@ -8,6 +8,20 @@
       "file": "Qwen4-35B-A3B-NVFP4.basalt",
       "kv": "int8",
       "max-context": 131072
+    },
+    "qwen3.6": {
+      "repo": "jesdga/Qwen3.6-35B-A3B-Basalt",
+      "file": "Qwen3.6-35B-A3B-NVFP4.basalt",
+      "kv": "int8"
+    },
+    "gemma4": {
+      "repo": "jesdga/Gemma-4-Basalt",
+      "file": "Gemma-4-26B-A4B-it-NVFP4-F8.basalt"
+    },
+    "mistral5-nano": {
+      "repo": "jesdga/Mistral-5-Nano-Basalt",
+      "file": "Mistral-5-Nano-Preview-MXFP4.basalt",
+      "kv": "int8"
     }
   }
 }

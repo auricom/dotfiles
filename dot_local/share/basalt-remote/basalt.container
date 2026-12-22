@@ -1,6 +1,7 @@
 # Basalt LLM server, pushed to the GPU host by `basalt-remote setup`.
 # No [Install] section: the server only runs when `basalt-remote up` starts it.
-# The API is published on every host interface so LAN clients call it directly.
+# The API is published on every host interface so LAN clients call it directly,
+# and /v1 requires the key `basalt-remote` writes to data/api-key (mode 600).
 
 [Unit]
 Description=Basalt LLM server
@@ -18,6 +19,8 @@ Tmpfs=/tmp
 Volume=%h/.local/share/basalt/data:/data
 Volume=%h/.local/share/basalt/models:/models:ro
 PublishPort=8080:8080
+# Appended to the image's `basalt serve` entrypoint.
+Exec=--api-key-file /data/api-key
 
 [Service]
 Restart=on-failure
