@@ -1,7 +1,14 @@
 {{- /* chezmoi:modify-template */ -}}
+{{- /* Return the file untouched when the theme already matches: toPrettyJson
+       sorts keys, while Claude Code keeps insertion order. */ -}}
+{{- $theme := "custom:catppuccin-system" -}}
 {{- $raw := .chezmoi.stdin | trim -}}
 {{- $data := dict -}}
 {{- if $raw -}}
 {{-   $data = fromJson $raw -}}
 {{- end -}}
-{{- setValueAtPath "theme" "custom:catppuccin-system" $data | toPrettyJson }}
+{{- if eq (toJson (get $data "theme")) (toJson $theme) -}}
+{{-   .chezmoi.stdin -}}
+{{- else -}}
+{{-   setValueAtPath "theme" $theme $data | toPrettyJson }}
+{{- end -}}
