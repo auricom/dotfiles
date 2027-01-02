@@ -2,6 +2,7 @@
 {{- includeTemplate "script-header" . }}
 # Theme native Zen profiles once with automatic Latte/Mocha CSS and the shared accent
 # from .chezmoidata/flavors.yaml. Initialize a default profile headlessly if needed.
+# Format dates and times with the system LC_TIME instead of the UI language.
 # Manage only our user.js block; skip unchanged files. Restart an existing Zen
 # session after the first install; later light/dark switches follow the system.
 # New profiles require explicitly rerunning setup. Sysext must be active first.
@@ -67,6 +68,7 @@ main() {
 user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);
 user_pref("extensions.activeThemeID", "default-theme@mozilla.org");
 user_pref("layout.css.prefers-color-scheme.content-override", 2);
+user_pref("intl.regional_prefs.use_os_locales", true);
 // END chezmoi Zen theme
 PREFS
         current=true

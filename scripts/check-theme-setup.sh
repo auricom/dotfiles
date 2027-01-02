@@ -107,6 +107,7 @@ EOF
     local prefs="$HOME/.config/zen/abcdefgh.default/user.js"
     [[ $(<"$prefs") == *'user_pref("unrelated", true);'* ]]
     [[ $(<"$prefs") == *'// BEGIN chezmoi Zen theme'* ]]
+    [[ $(<"$prefs") == *'user_pref("intl.regional_prefs.use_os_locales", true);'* ]]
     [[ -s "$HOME/.config/zen/abcdefgh.default/chrome/userChrome.css" ]]
     # A fresh setup against an existing profile preserves preferences without launching Zen.
     : >"$THEME_LOG"
